@@ -260,7 +260,7 @@ crítico.
 
 #figure(
   text(size: 8.5pt, table(
-    columns: (auto, 3fr, auto, auto, auto, 2fr, auto),
+    columns: (1fr, 3fr, 1fr, 2fr, 2fr, 1fr, 2fr),
     table.header([ID], [Actividad], [H-P], [Semana(s)], [Prerreq.], [Co-req.], [Estado]),
     ..fase([F1], [FASE 1 – Comprensión del dominio y los datos], [80 h], [1–3], [—], [—], [Terminada]),
     [F1.1], [Exploración y caracterización de aforos vehiculares HMD], [20 h], [1], [—], [F1.2], [Terminada],
@@ -320,7 +320,7 @@ servidores pagos ni licencias.
 
 #figure(
   table(
-    columns: (1fr, auto, auto, auto, auto),
+    columns: (2fr, 2fr, 2fr, 2fr, 2fr),
     table.header([Fase / Actividad], [Samuel Campos], [Erick Salazar], [Santiago Chitiva], [Felipe Garrido]),
     [Fase 1 – Dominio y datos], [Líder], [Co-líder], [Apoyo], [Apoyo],
     [Fase 2 – Pipeline ETL], [Co-líder (O/D)], [Co-líder (limpieza)], [Líder (red OSM)], [Apoyo (validación)],

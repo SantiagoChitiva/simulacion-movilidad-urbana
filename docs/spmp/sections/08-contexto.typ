@@ -28,7 +28,7 @@ también tienen otras materias.
 
 #figure(
   table(
-    columns: (auto, 1fr, 1fr, 1fr, 1fr),
+    columns: (1fr, 2fr, 2fr, 2fr, 2fr),
     table.header([Modelo], [Datos inciertos], [Software incremental], [Carga documental], [Calendario académico]),
     [Cascada], [Mal: exige requisitos cerrados antes de conocer los datos], [Mal: una sola entrega al final], [Bien: un documento por fase],
     [Bien en papel, frágil ante retrasos],

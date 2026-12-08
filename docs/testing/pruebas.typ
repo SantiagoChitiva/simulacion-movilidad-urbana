@@ -2,8 +2,8 @@
 // Compilar: python -c "import typst; typst.compile('docs/testing/pruebas.typ', root='docs/testing')"
 
 #let titulo = "Generación de Escenarios de Movilidad Urbana para la Toma de Decisiones en Localidades de Bogotá"
-#let version = "1.0"
-#let fecha = "22 de noviembre de 2026"
+#let version = "1.1"
+#let fecha = "8 de diciembre de 2026"
 
 #set document(title: "Documento de control de calidad -- " + titulo)
 #set text(lang: "es", size: 11pt)
@@ -70,6 +70,7 @@
   [0.1], [20/11/2026], [Primer borrador con la estrategia de pruebas, el entorno y el inventario de pruebas automáticas.], [Todos],
   [0.5], [21/11/2026], [Se agregan los defectos encontrados durante el proyecto, la cobertura medida y la trazabilidad con el SRS.], [Todos],
   [1.0], [22/11/2026], [Versión de entrega, revisada contra la ejecución final de la suite (192 pruebas aprobadas).], [Todos],
+  [1.1], [08/12/2026], [Se agrega la sección 10, con la estimación del ahorro de tiempo de la solución frente al proceso manual y la explicación de cada valor.], [Todos],
 )
 
 #heading(outlined: false, numbering: none)[Contenido]
@@ -82,7 +83,7 @@
 
 == Para qué sirve este documento
 
-Este documento cuenta cómo comprobamos que el sistema hace lo que dice el SRS y qué tan confiables son sus resultados. Tiene dos partes que en otros proyectos van por separado. La primera es el plan, es decir, qué se iba a probar, de qué manera y con qué criterio se iba a dar por bueno. La segunda es el reporte, con lo que efectivamente se ejecutó, lo que salió bien, lo que falló en el camino y lo que quedó pendiente. Las juntamos porque, siendo un equipo de cuatro personas con sprints de dos semanas, el plan y la ejecución se fueron escribiendo casi al mismo tiempo.
+Este documento cuenta cómo comprobamos que el sistema hace lo que dice el SRS y qué tan confiables son sus resultados. Tiene dos partes que en otros proyectos van por separado. La primera es el plan, es decir, qué se iba a probar, de qué manera y con qué criterio se iba a dar por bueno. La segunda es el reporte, con lo que efectivamente se ejecutó, lo que salió bien, lo que falló en el camino y lo que quedó pendiente. Las juntamos porque, siendo un equipo de cuatro personas con sprints de dos semanas, el plan y la ejecución se fueron escribiendo casi al mismo tiempo. Al final se agrega una estimación del tiempo que ahorra la solución frente a hacer el mismo trabajo a mano (sección 10), que no es una prueba del software pero sí una medida de su utilidad.
 
 Nos basamos en la familia ISO/IEC/IEEE 29119, en particular en los conceptos de la parte 1 (niveles, técnicas y criterios de salida) y en la estructura de documentos de la parte 3 (plan, especificación de casos y reporte de resultados). No seguimos el estándar al pie de la letra, porque varias de sus plantillas suponen un equipo de pruebas independiente que nosotros no teníamos, pero sí tomamos su idea central de que cada prueba debe poder rastrearse hasta un requerimiento y cada resultado debe poder repetirse.
 
@@ -158,7 +159,7 @@ La suite vive en `simulation-service/test/` y tiene 192 pruebas repartidas en 26
 
 #figure(
   table(
-    columns: (27%, auto, 1fr, 15%),
+    columns: (2fr, 1fr, 2fr, 1fr),
     table.header([Archivo], [Pruebas], [Qué verifica], [Req.]),
     [`test_api.py`], [22], [Las rutas de la API, con códigos 200, 202, 404, 409 y 422, la creación, consulta, cancelación y reanudación de corridas con un pipeline falso, las vías de la red y la comparación de programas.], [RF-018, RF-020, RF-024, RF-026],
     [`test_comparacion3d.py`], [13], [El gestor de comparaciones 3D, sus estados (preparando, lista, error), el límite de dos comparaciones y la limpieza al borrar.], [RF-033, RF-034],
@@ -316,6 +317,90 @@ Que un requerimiento tenga caso no quiere decir que se cumpla. El RF-014 (GEH) t
   ),
   caption: [Criterios de aceptación del sistema.],
 ) <tabAceptacion>
+
+= Ahorro de tiempo frente al proceso manual
+
+== Enfoque y supuestos
+
+Esta sección estima cuánto tiempo ahorra la solución. No es una medición con cronómetro sobre un grupo de personas, sino una estimación por operación, y por eso conviene leerla con los supuestos a la vista.
+
+- *Perfil de la persona.* Se asume que quien hace el trabajo no tiene experiencia previa en SUMO, en procesos ETL ni en datos de movilidad. Con experiencia, los tiempos manuales bajarían y el ahorro también, así que las cifras deben leerse como el caso de quien llega por primera vez.
+- *Punto de partida.* Tanto el proceso manual como el automatizado se estiman *desde cero*. Hoy el repositorio ya trae todo procesado, pero aquí se calcula qué tomaría reconstruirlo, a mano o ejecutando los comandos y scripts del proyecto.
+- *Dos tipos de operación.* Las que se hacen *una sola vez* (construir los insumos y el entorno) y las que se repiten *en cada corrida* (generar la demanda, simular, validar y mirar el resultado). Separarlas importa porque el ahorro de la primera es fijo y el de la segunda crece con cada simulación.
+- *Qué cuenta en el tiempo automatizado.* La ejecución de la máquina más el poco trabajo humano que queda (apuntar a una carpeta, leer el README, revisar la salida). Cuando una operación ya está resuelta por un script, su tiempo no es cero sino el de correrlo.
+- *Origen de las cifras.* Las manuales son estimaciones del equipo para una persona sin experiencia. Las automatizadas parten de los tiempos medidos (la corrida de la encuesta tarda unos 12 minutos) y de aproximaciones de lo que tarda cada script. Todos son valores de referencia, no mediciones formales.
+
+== Operaciones que se hacen una sola vez
+
+#figure(
+  table(
+    columns: (auto, 1fr, auto, auto, 1.6fr),
+    table.header([N.º], [Operación], [Manual (h)], [Auto. (h)], [Cómo se estimó]),
+    [1], [Descargar y descomprimir la encuesta], [0,5], [0,25], [Manual: bajar los archivos de la publicación y ubicarlos entre muchas carpetas. Automatizado: la descarga y la descompresión siguen siendo manuales, pero luego basta con apuntar el ETL a la carpeta.],
+    [2], [Entender los datasets de la encuesta], [1,0], [0,25], [Manual: unos 10 minutos por dataset para decidir si sirve, con unos 6 datasets revisados. Automatizado: el README ya dice cuáles se usan y para qué, y solo hay que leerlo.],
+    [3], [Seleccionar, limpiar y filtrar los viajes de Usaquén (modos, ZAT, factor de expansión)], [6,0], [0,25], [Manual: definir el filtro, revisar horas y modos inconsistentes y corregir a prueba y error. Automatizado: un script del ETL, unos 15 minutos entre ejecución y revisión de la salida.],
+    [4], [Obtener y limpiar la red de OSM y convertirla con netconvert a una red SUMO], [12,0], [0,25], [Manual: aprender netconvert, depurar errores de conectividad y repetir la conversión. Automatizado: la red ya trae la infraestructura de OSM, así que solo se ejecuta la conversión y unos ajustes puntuales.],
+    [5], [Agregar la elevación (red 3D)], [8,0], [0,5], [Manual: conseguir los datos de altura, entender su formato y asignarlos a la red. Automatizado: un script asigna la altura y regenera la red, unos 30 minutos.],
+    [6], [Construir las zonas TAZ a partir de las ZAT], [6,0], [0,25], [Manual: relacionar cada ZAT con las vías de la red y escribir el archivo de zonas. Automatizado: un script, unos 15 minutos.],
+    [7], [Instalar y configurar SUMO y su entorno], [8,0], [0,5], [Manual: aprender SUMO y TraCI, y resolver los problemas de instalación (por ejemplo, las rutas largas de Windows). Automatizado: `pip install` y seguir el README.],
+    [8], [Procesar el GTFS del SITP (filtrar, ubicar paradas y rutear los buses)], [20,0], [0,5], [Manual: entender el formato GTFS, filtrar los viajes de un día hábil en Usaquén, ubicar cada parada en un carril con buses y rutear los viajes. Es la operación más larga. Automatizado: un solo comando.],
+    [9], [Limpiar los aforos HMD y ubicarlos en la red], [10,0], [0,25], [Manual: depurar los aforos y cruzarlos con las estaciones georreferenciadas hasta dejar los 33 puntos sobre la red. Automatizado: un comando que genera el archivo de aforos.],
+    [10], [Identificar las intersecciones semaforizadas], [1,0], [0,05], [Las intersecciones ya vienen en la red de OSM. Manual: revisarlas en la red. Automatizado: extraerlas con el servicio, unos 3 minutos.],
+    [11], [Diseñar los escenarios de demanda (transferencia modal) y simularlos por primera vez], [8,0], [0,8], [Manual: diseñar la transferencia modal y repartir los viajes entre modos. Automatizado: los presets ya están implementados y solo se simulan la primera vez, 4 presets de unos 12 minutos (4 × 0,2 h).],
+    [12], [Montar el visor (animación en el mapa y panel de parámetros)], [16,0], [0,25], [Manual: convertir los resultados a algo que se pueda animar y construir el panel. Automatizado: `npm install` y el token de Mapbox.],
+    [], [*Total una sola vez*], [*96,5*], [*4,1*], [*Ahorro de 92,4 h (95,8 %).*],
+  ),
+  caption: [Tiempo estimado de las operaciones que se hacen una sola vez.],
+) <tabAhorroUnaVez>
+
+== Operaciones que se repiten en cada corrida
+
+#figure(
+  table(
+    columns: (auto, 1fr, auto, auto, 1.6fr),
+    table.header([N.º], [Operación], [Manual (h)], [Auto. (h)], [Cómo se estimó]),
+    [1], [Definir el escenario y los conteos por actor vial], [1,0], [0,08], [Manual: decidir cuántos viajes de cada modo y preparar los datos de entrada. Automatizado: elegir el preset y ajustar los conteos en el panel, unos 5 minutos.],
+    [2], [Generar los viajes expandidos y asignar hora y modo], [3,0], [0], [Lo hace el ETL, sin intervención. Manual: replicar cada viaje según su factor de expansión y repartir las horas de salida.],
+    [3], [Calcular las rutas (duarouter) y armar los archivos de rutas], [2,0], [0], [Lo hace el ETL, sin intervención. Manual: invocar duarouter y armar los archivos a mano.],
+    [4], [Armar las personas (peatones y transporte público)], [2,0], [0], [Lo hace el ETL, sin intervención. Manual: escribir los viajes de personas con sus modos y caminatas.],
+    [5], [Preparar el `.sumocfg`], [1,0], [0], [Lo hace el ETL, sin intervención. Manual: escribir y revisar el archivo de configuración.],
+    [6], [Ejecutar el ETL y la simulación (tiempo de máquina)], [0,25], [0,25], [Igual en los dos casos, unos 15 minutos (12 medidos para la encuesta). No es un ahorro, es espera de máquina.],
+    [7], [Convertir el FCD a GeoJSON y reducir los puntos para el visor], [3,0], [0], [Lo hace el ETL, sin intervención. Manual: convertir la salida de SUMO y aligerarla para que el navegador la cargue.],
+    [8], [Validar con aforos (conteo y GEH en 33 puntos)], [4,0], [0], [La corrida genera `validacion.csv` y `validacion.json`. Manual: contar los vehículos por punto y calcular el GEH.],
+    [9], [Cargar y revisar el resultado en el visor], [1,0], [0,02], [Automatizado: la corrida se carga sola al terminar, y solo queda mirarla (~1 minuto).],
+    [10], [Depurar errores entre pasos], [2,0], [0], [Manual: errores entre archivos, formatos y versiones. Automatizado: los pasos ya están conectados y probados.],
+    [], [*Total por corrida*], [*19,25*], [*0,35*], [*Ahorro de 18,9 h (98,2 %).*],
+  ),
+  caption: [Tiempo estimado de las operaciones que se repiten en cada corrida.],
+) <tabAhorroCorrida>
+
+== Totales según el número de corridas
+
+Con $n$ corridas, el tiempo manual es 96,5 + 19,25 $times$ $n$ horas y el automatizado es 4,1 + 0,35 $times$ $n$ horas. La @tabAhorroTotal calcula los totales para algunos valores de $n$, entre ellos las cuatro corridas de los presets.
+
+#figure(
+  table(
+    columns: (auto, 1fr, 1fr, 1fr, auto),
+    table.header([Corridas ($n$)], [Manual (h)], [Automatizado (h)], [Ahorro (h)], [Ahorro (%)]),
+    [1], [115,75], [4,45], [111,3], [96,2 %],
+    [4 (los 4 presets)], [173,5], [5,5], [168,0], [96,8 %],
+    [10], [289,0], [7,6], [281,4], [97,4 %],
+    [20], [481,5], [11,1], [470,4], [97,7 %],
+  ),
+  caption: [Tiempo acumulado, manual y automatizado, según el número de corridas.],
+) <tabAhorroTotal>
+
+== Cómo leer estos valores
+
+- *El ahorro grande está en la construcción.* De las 111,3 h que se ahorran con una sola corrida, 92,4 vienen de las operaciones que se hacen una vez. Las más pesadas a mano son el GTFS (20 h), el visor (16 h) y la red (12 h), que son las que más requieren aprender una herramienta nueva.
+- *Cada corrida adicional ahorra unas 19 h.* Una persona sin el proyecto tendría que repetir la preparación de los archivos, la validación y la depuración, mientras que aquí se elige un preset y se espera. Por eso el porcentaje de ahorro sube con $n$, aunque ya parte de un nivel alto.
+- *El tiempo automatizado es casi todo espera de máquina.* De los 0,35 h por corrida, 0,25 son la simulación y la exportación, durante los cuales la persona puede hacer otra cosa. El tiempo humano activo es de unos 5 a 7 minutos.
+- *La ejecución no se acorta, se automatiza.* La fila 6 de la @tabAhorroCorrida vale lo mismo en ambos casos porque SUMO tarda igual. Lo que desaparece es el trabajo alrededor de ella.
+- *Corridas más largas.* Las simulaciones con la encuesta completa pueden tardar más que los 15 minutos de la corrida por defecto. Si se incluyen, hay que aumentar la fila 6 en las dos columnas, y el ahorro por corrida casi no cambia porque el tiempo de máquina es común.
+
+== Límites de la estimación
+
+Estas cifras son supuestos y no una medición. No se cronometró a una persona nueva haciendo el proceso a mano, y los tiempos de los scripts son aproximados. Tampoco se contó el tiempo de aprender el proyecto para modificarlo ni el de corregir errores propios del usuario con la solución. Para reforzar la estimación, lo más útil sería cronometrar los scripts de la @tabAhorroUnaVez (en especial GTFS, elevación y TAZ) y pedirle a una persona sin experiencia que reproduzca al menos una de las operaciones manuales.
 
 = Lo que aprendimos
 

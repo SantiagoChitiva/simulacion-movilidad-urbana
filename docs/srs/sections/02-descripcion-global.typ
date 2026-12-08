@@ -496,7 +496,7 @@ y mantenimiento:
 
 #figure(
   table(
-    columns: (2fr,3fr,4fr),
+    columns: (3fr, 3fr, 4fr),
     table.header([*Módulo*], [*Requerimientos asociados*], [*Descripción del módulo*]),
 
     [`notebooks/F1.x`, `F2.x`], [RF-001, RF-002, RF-003, RF-009, RF-010], [Exploración, limpieza de la encuesta y los aforos y construcción de

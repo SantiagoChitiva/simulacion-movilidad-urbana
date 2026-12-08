@@ -1,7 +1,7 @@
 \setcounter{subsection}{0}
 \section{RESULTADOS}
 
-Siguiendo la metodología, los resultados se organizan en tres niveles. El primero es la verificación del software (¿se construyó bien?), el segundo la validación técnica del modelo (¿reproduce los datos?) y el tercero la evaluación del cumplimiento de los requerimientos y los objetivos. Al final se declaran las limitaciones.
+Siguiendo la metodología, los resultados se organizan en tres niveles. El primero es la verificación del software (¿se construyó bien?), el segundo la validación técnica del modelo (¿reproduce los datos?) y el tercero la evaluación del cumplimiento de los requerimientos y los objetivos. Después se estima el ahorro de tiempo de la solución y, al final, se declaran las limitaciones.
 
 \subsection{Verificación del software}
 \label{sec:verificacion}
@@ -135,6 +135,69 @@ La tabla~\ref{tab:semillas} resume el resultado. En los tres cruces prioritarios
 
 El resultado se puede leer de dos maneras. Para los tres cruces prioritarios respalda la propuesta. En la Av. Calle 161 con Carrera 8 y en la Calle 163A con Carrera 17 el semáforo reduce los conflictos graves con menos de 5~s de demora adicional, y en la Av. Calle 153 los reduce a cambio de unos 30~s más de demora, que podrían bajar con un mejor programa, porque un programa de Webster de tiempo fijo, sin detectores ni coordinación con los semáforos vecinos, es el caso menos favorable. Para los recomendados, en cambio, la mayoría no muestra beneficio de seguridad en la simulación, lo que sugiere revisar primero medidas más baratas como señalización, reductores o prohibir el giro a la izquierda. Las cautelas de la sección~\ref{sec:geh} siguen vigentes, ya que la red y los semáforos no están calibrados y el tráfico de fondo es sintético.
 
+\subsection{Ahorro de tiempo frente al proceso manual}
+\label{sec:ahorro}
+
+Para dimensionar lo que aporta la automatización se estimó el tiempo de cada operación hecha a mano y con la solución, separando las que se hacen una sola vez de las que se repiten en cada corrida. Los supuestos son tres. La persona no tiene experiencia previa en SUMO, en procesos ETL ni en datos de movilidad (con experiencia, los tiempos manuales y el ahorro bajarían). Ambos procesos se estiman desde cero, aunque hoy el repositorio ya traiga los insumos procesados. Y el tiempo automatizado no es cero cuando hay un script de por medio, porque incluye su ejecución y la revisión de la salida. Son estimaciones del equipo y no mediciones con usuarios. La justificación de cada valor está en el documento de control de calidad.
+
+\begin{table}[ht]
+\renewcommand{\arraystretch}{1.1}
+\centering
+\small
+\begin{tabular}{|p{8.6cm}|r|r|}
+\hline
+\textbf{Operación} & \textbf{Manual (h)} & \textbf{Automatizado (h)} \\ \hline
+\multicolumn{3}{|l|}{\textit{Una sola vez}} \\ \hline
+Descargar y descomprimir la encuesta & 0,5 & 0,25 \\ \hline
+Entender los datasets de la encuesta & 1,0 & 0,25 \\ \hline
+Seleccionar, limpiar y filtrar los viajes de Usaquén & 6,0 & 0,25 \\ \hline
+Obtener la red de OSM y convertirla a red SUMO & 12,0 & 0,25 \\ \hline
+Agregar la elevación (red 3D) & 8,0 & 0,5 \\ \hline
+Construir las zonas TAZ a partir de las ZAT & 6,0 & 0,25 \\ \hline
+Instalar y configurar SUMO y su entorno & 8,0 & 0,5 \\ \hline
+Procesar el GTFS del SITP (filtrar, ubicar paradas, rutear) & 20,0 & 0,5 \\ \hline
+Limpiar los aforos HMD y ubicarlos en la red & 10,0 & 0,25 \\ \hline
+Identificar las intersecciones semaforizadas & 1,0 & 0,05 \\ \hline
+Diseñar los escenarios de demanda y simularlos por primera vez & 8,0 & 0,8 \\ \hline
+Montar el visor (mapa y panel de parámetros) & 16,0 & 0,25 \\ \hline
+\textbf{Total una sola vez} & \textbf{96,5} & \textbf{4,1} \\ \hline
+\multicolumn{3}{|l|}{\textit{En cada corrida}} \\ \hline
+Definir el escenario y los conteos por actor vial & 1,0 & 0,08 \\ \hline
+Generar viajes expandidos, asignar hora y modo & 3,0 & 0 \\ \hline
+Calcular rutas y armar los archivos de rutas & 2,0 & 0 \\ \hline
+Armar las personas (peatones y transporte público) & 2,0 & 0 \\ \hline
+Preparar el archivo de configuración de SUMO & 1,0 & 0 \\ \hline
+Ejecutar el ETL y la simulación (tiempo de máquina) & 0,25 & 0,25 \\ \hline
+Convertir el FCD a GeoJSON y reducir los puntos & 3,0 & 0 \\ \hline
+Validar con aforos (conteo y GEH en 33 puntos) & 4,0 & 0 \\ \hline
+Cargar y revisar el resultado en el visor & 1,0 & 0,02 \\ \hline
+Depurar errores entre pasos & 2,0 & 0 \\ \hline
+\textbf{Total por corrida} & \textbf{19,25} & \textbf{0,35} \\ \hline
+\end{tabular}
+\caption{Tiempo estimado por operación para una persona sin experiencia previa, desde cero.}
+\label{tab:ahorro}
+\end{table}
+
+Con $n$ corridas, el tiempo manual es $96{,}5 + 19{,}25\,n$ horas y el automatizado $4{,}1 + 0{,}35\,n$ horas (tabla~\ref{tab:ahorro-total}).
+
+\begin{table}[ht]
+\renewcommand{\arraystretch}{1.1}
+\centering
+\small
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+\textbf{Corridas} & \textbf{Manual (h)} & \textbf{Automatizado (h)} & \textbf{Ahorro (h)} & \textbf{Ahorro (\%)} \\ \hline
+1 & 115,75 & 4,45 & 111,3 & 96,2 \\ \hline
+4 (los 4 presets) & 173,5 & 5,5 & 168,0 & 96,8 \\ \hline
+10 & 289,0 & 7,6 & 281,4 & 97,4 \\ \hline
+20 & 481,5 & 11,1 & 470,4 & 97,7 \\ \hline
+\end{tabular}
+\caption{Tiempo acumulado, manual y automatizado, según el número de corridas.}
+\label{tab:ahorro-total}
+\end{table}
+
+La construcción inicial pasa de 96,5 a 4,1 horas (95,8\,\% menos), y cada corrida de 19,25 a 0,35 horas (98,2\,\% menos), así que con los cuatro presets el ahorro llega a 168 horas. Las operaciones más costosas a mano son el procesamiento del GTFS (20 horas), el visor (16) y la red (12), que exigen aprender una herramienta nueva. El tiempo por corrida es casi todo espera de máquina, y el trabajo humano activo es de unos 5 a 7 minutos. La ejecución de la simulación no se acorta (0,25 horas en ambos casos), lo que se elimina es el trabajo que la rodea. Como las cifras son estimaciones, la principal cautela es que no se cronometró a una persona nueva haciendo el proceso a mano ni se midieron formalmente los scripts, lo que queda como trabajo futuro.
+
 \subsection{Limitaciones y amenazas a la validez}
 \label{sec:limitaciones-resultados}
 
@@ -146,6 +209,7 @@ El resultado se puede leer de dos maneras. Para los tres cruces prioritarios res
     \item \textbf{Tráfico de fondo sintético} en las comparaciones 3D, necesario porque la demanda real es escasa en una zona de 350~m. Los resultados dependen de las intensidades elegidas.
     \item \textbf{Semillas y conflictos simulados.} El simulador 3D usa una sola semilla (42), así que lo que muestra de un actor es ilustrativo. La decisión por cruce se apoya en el estudio de 30 semillas (sección~\ref{sec:semillas}), cuyos conflictos son indicadores sustitutos de siniestros medidos con el modelo de seguimiento de SUMO y no siniestros observados.
     \item \textbf{Priorización sin validación externa.} La evidencia se calibró contra los semáforos que ya existen en la red, pero no se contrastó con una decisión real de la SDM ni con un conjunto independiente.
+    \item \textbf{Ahorro de tiempo estimado.} Las cifras de la sección~\ref{sec:ahorro} son estimaciones para una persona sin experiencia, no mediciones con usuarios, y los tiempos de los scripts son aproximados.
     \item \textbf{Ventana horaria y alcance.} Solo se simulan las puntas de la mañana (7:00 a 10:00) y de la tarde (16:00 a 19:00) en Usaquén. Los datos crudos de la encuesta no se versionan, por lo que reproducir desde cero requiere el TSV filtrado.
     \item \textbf{Escena 3D parcialmente ilustrativa} (edificios de relleno marcados) y sin prueba con usuarios, de modo que la usabilidad quedó implementada pero pendiente de esa prueba.
 \end{itemize}
@@ -160,7 +224,7 @@ El resultado se puede leer de dos maneras. Para los tres cruces prioritarios res
 \hline
 \textbf{Objetivo} & \textbf{Evidencia} & \textbf{Estado} \\ \hline
 OE1 & Informe de brechas (Fase 1), selección del TSV de viajes internos y de la red OSM. & Cumplido, con las brechas de aforos declaradas. \\ \hline
-OE2 & Pipeline ETL de la encuesta a SUMO, con 192 pruebas automáticas. & Cumplido. \\ \hline
+OE2 & Pipeline ETL de la encuesta a SUMO, con 192 pruebas automáticas y un ahorro estimado de 92,4 h en la construcción y 18,9 h por corrida. & Cumplido. \\ \hline
 OE3 & Escenario de Usaquén ejecutado en SUMO, comparación de horas de salida contra la encuesta y GEH y RMSE contra 33 puntos de aforo. & Parcial. La forma temporal coincide y el GEH se cumple en 2 de 33 puntos. \\ \hline
 OE4 & Visor web con presets, parametrización, avance y cancelación. & Cumplido. \\ \hline
 OE5 & Análisis de intersecciones, simulador 3D con TTC, DRAC y PET y comparación sin y con semáforo en 59 cruces con 30 semillas. & Cumplido, con reporte exportable en CSV y PDF. \\ \hline

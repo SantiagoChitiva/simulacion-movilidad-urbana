@@ -181,7 +181,7 @@ Roles: desarrollador, revisor, director y CI automático.
 
 #figure(
   table(
-    columns: (2fr, 2fr, 2fr, 1fr),
+    columns: (2fr, 2fr, 2fr, 2fr),
     table.header([Proceso de calidad], [Momento], [Responsable], [Herramienta]),
     [Revisión de cambios (peer review)], [Por cada PR], [Al menos 1 compañero], [GitHub PR reviews],
     [Pruebas unitarias automatizadas (CI)], [Por cada commit], [GitHub Actions], [pytest + pylint],
