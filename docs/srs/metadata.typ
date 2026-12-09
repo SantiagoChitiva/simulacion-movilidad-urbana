@@ -5,9 +5,9 @@
   logoEmpresaUri: "/figures/logo_javeriana.png",
   version: "2.3",
   autores: (
-    "Erick Salazar Suarez",
+    "Erick Salazar Suárez",
     "Felipe Garrido Flores",
-    "Samuel Campos Capañas",
+    "Samuel Campos Cañas",
     "Santiago Chitiva Contreras"
   )
 )
